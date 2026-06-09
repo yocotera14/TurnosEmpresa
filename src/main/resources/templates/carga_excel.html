@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Carga de Excel por Día - Línea 1</title>
+    <!-- Fuentes y Bootstrap (Estilo Moderno) -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
+
+    <style>
+        :root {
+            --l1-primary: #009739;
+            --l1-dark: #006827;
+            --l1-light: #e8f5e9;
+            --bg-body: #f8f9fa;
+            --text-dark: #1f2937;
+        }
+
+        body {
+            background-color: var(--bg-body);
+            font-family: 'Inter', sans-serif;
+            color: var(--text-dark);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Navbar Unificado */
+        .navbar {
+            background-color: white;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+            padding: 0.8rem 1rem;
+        }
+
+        /* Tarjeta Principal */
+        .card-custom {
+            background: white;
+            border: none;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.05);
+            overflow: hidden;
+        }
+
+        .card-header-custom {
+            background: linear-gradient(135deg, var(--l1-primary), var(--l1-dark));
+            color: white;
+            padding: 2rem;
+            text-align: center;
+        }
+
+        /* Zona de Carga (Drag & Drop visual) */
+        .upload-zone {
+            border: 2px dashed #cbd5e1;
+            border-radius: 16px;
+            padding: 3rem 2rem;
+            text-align: center;
+            background-color: #f8fafc;
+            transition: all 0.2s;
+            cursor: pointer;
+            position: relative;
+        }
+
+        .upload-zone:hover, .upload-zone.dragover {
+            border-color: var(--l1-primary);
+            background-color: var(--l1-light);
+            transform: scale(1.01);
+        }
+
+        .upload-icon {
+            font-size: 3rem;
+            color: #94a3b8;
+            margin-bottom: 1rem;
+            transition: color 0.2s;
+        }
+
+        .upload-zone:hover .upload-icon {
+            color: var(--l1-primary);
+        }
+
+        /* Botón de Carga */
+        .btn-upload {
+            background-color: var(--l1-primary);
+            color: white;
+            font-weight: 600;
+            padding: 12px 30px;
+            border-radius: 12px;
+            border: none;
+            transition: all 0.2s;
+            box-shadow: 0 4px 12px rgba(0, 151, 57, 0.3);
+        }
+        .btn-upload:hover {
+            background-color: var(--l1-dark);
+            transform: translateY(-2px);
+            color: white;
+        }
+
+        .file-name-display {
+            display: inline-block;
+            margin-top: 10px;
+            font-weight: 600;
+            color: var(--l1-primary);
+            background: white;
+            padding: 5px 15px;
+            border-radius: 50px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+        }
+    </style>
+</head>
+<body>
+
+<!-- Navbar -->
+<nav class="navbar fixed-top">
+    <div class="container-fluid">
+        <!-- RUTA RESTAURADA: Apunta a /planificacion/calendario para coincidir con tu backend actual -->
+        <a class="text-decoration-none d-flex align-items-center text-secondary"
+           th:href="@{/api/admin/turnos/planificacion/calendario}">
+            <i class="bi bi-arrow-left-circle-fill fs-4 me-2 text-success"></i>
+            <span class="fw-medium">Volver al Calendario</span>
+        </a>
+        <div class="d-flex align-items-center">
+            <span class="badge bg-success bg-opacity-10 text-success border border-success px-3 py-2 rounded-pill">
+                <i class="bi bi-file-earmark-spreadsheet me-1"></i> Carga de Detalles
+            </span>
+        </div>
+    </div>
+</nav>
+
+<div class="container d-flex align-items-center justify-content-center flex-grow-1" style="margin-top: 80px; padding-bottom: 40px;">
+
+    <div class="col-12 col-md-8 col-lg-6">
+
+        <!-- Mensajes de Estado -->
+        <div th:if="${error}" class="alert alert-danger shadow-sm border-0 rounded-3 mb-4 d-flex align-items-center">
+            <i class="bi bi-exclamation-triangle-fill fs-4 me-3"></i>
+            <div>
+                <strong class="d-block">Error en la carga</strong>
+                <span th:text="${error}"></span>
+            </div>
+        </div>
+
+        <div th:if="${success}" class="alert alert-success shadow-sm border-0 rounded-3 mb-4 d-flex align-items-center">
+            <i class="bi bi-check-circle-fill fs-4 me-3"></i>
+            <div>
+                <strong class="d-block">¡Éxito!</strong>
+                <span th:text="${success}"></span>
+            </div>
+        </div>
+
+        <div class="card-custom">
+            <!-- Cabecera Verde -->
+            <div class="card-header-custom">
+                <h4 class="fw-bold mb-1">Carga de Detalles Operativos</h4>
+                <p class="mb-0 opacity-75">
+                    Para el día: <span class="fw-bold text-warning" th:text="${#temporals.format(T(java.time.LocalDate).parse(fechaCarga), 'EEEE dd MMMM yyyy')}">Lunes 01 Enero 2025</span>
+                </p>
+            </div>
+
+            <div class="card-body p-4 p-md-5">
+
+                <form th:action="@{/api/admin/turnos/procesar-excel-un-dia}" method="post" enctype="multipart/form-data">
+                    <input type="hidden" name="fechaCarga" th:value="${fechaCarga}">
+
+                    <div class="mb-4">
+                        <label for="file" class="upload-zone w-100 d-block" id="drop-zone">
+                            <i class="bi bi-cloud-arrow-up-fill upload-icon"></i>
+                            <h5 class="fw-bold text-dark mb-2">Seleccione el archivo Excel</h5>
+                            <p class="text-muted small mb-0">Haga clic aquí para buscar o arrastre el archivo (.xlsx)</p>
+
+                            <!-- Input Oculto -->
+                            <input type="file" id="file" name="file" accept=".xlsx, .xls" hidden required onchange="updateFileName(this)">
+
+                            <!-- Visualización del nombre del archivo -->
+                            <div id="file-name-container" class="mt-3 d-none">
+                                <span class="file-name-display">
+                                    <i class="bi bi-file-earmark-excel-fill me-1"></i>
+                                    <span id="file-name-text">archivo.xlsx</span>
+                                </span>
+                            </div>
+                        </label>
+                    </div>
+
+                    <div class="d-grid gap-2">
+                        <button type="submit" class="btn btn-upload">
+                            <i class="bi bi-upload me-2"></i> Procesar y Guardar
+                        </button>
+                    </div>
+
+                    <div class="text-center mt-3">
+                        <small class="text-muted">
+                            <i class="bi bi-info-circle me-1"></i>
+                            Esta acción actualizará los detalles (Toma/Deja) de los turnos existentes.
+                        </small>
+                    </div>
+                </form>
+
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    function updateFileName(input) {
+        const container = document.getElementById('file-name-container');
+        const text = document.getElementById('file-name-text');
+        const zone = document.getElementById('drop-zone');
+
+        if (input.files && input.files[0]) {
+            text.textContent = input.files[0].name;
+            container.classList.remove('d-none');
+            zone.style.borderColor = '#009739';
+            zone.style.backgroundColor = '#e8f5e9';
+        } else {
+            container.classList.add('d-none');
+            zone.style.borderColor = '#cbd5e1';
+            zone.style.backgroundColor = '#f8fafc';
+        }
+    }
+</script>
+</body>
+</html>

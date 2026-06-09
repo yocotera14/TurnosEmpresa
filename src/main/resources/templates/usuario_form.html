@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title th:text="${usuario.id != null} ? 'Editar Usuario' : 'Nuevo Usuario'"></title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <!-- Fuentes y Bootstrap -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
+
+    <style>
+        :root {
+            --l1-primary: #009739;
+            --l1-dark: #006827;
+            --l1-gradient: linear-gradient(135deg, #009739 0%, #00bc4b 100%);
+            --bg-body: #f0f2f5;
+            --input-focus-border: #009739;
+            --input-focus-shadow: rgba(0, 151, 57, 0.25);
+        }
+
+        body {
+            background-color: var(--bg-body);
+            font-family: 'Inter', sans-serif;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 40px 20px;
+        }
+
+        /* Tarjeta Principal */
+        .card-form {
+            background: white;
+            border: none;
+            border-radius: 20px;
+            box-shadow: 0 15px 40px rgba(0,0,0,0.08);
+            width: 100%;
+            max-width: 800px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* Cabecera Estilizada */
+        .form-header {
+            background: var(--l1-gradient);
+            padding: 2.5rem 2rem;
+            color: white;
+            text-align: center;
+            position: relative;
+        }
+
+        .header-icon {
+            width: 64px;
+            height: 64px;
+            background: rgba(255,255,255,0.2);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 1rem auto;
+            font-size: 1.8rem;
+            backdrop-filter: blur(5px);
+        }
+
+        /* Estilos de Inputs */
+        .form-label {
+            font-weight: 600;
+            color: #344767;
+            font-size: 0.9rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .form-control, .form-select {
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            padding: 0.75rem 1rem;
+            font-size: 0.95rem;
+            transition: all 0.2s;
+            background-color: #f8fafc;
+        }
+
+        .form-control:focus, .form-select:focus {
+            border-color: var(--input-focus-border);
+            box-shadow: 0 0 0 4px var(--input-focus-shadow);
+            background-color: white;
+        }
+
+        /* Switch Personalizado */
+        .form-check-input:checked {
+            background-color: var(--l1-primary);
+            border-color: var(--l1-primary);
+        }
+
+        /* Botones */
+        .btn-save {
+            background-color: var(--l1-primary);
+            color: white;
+            font-weight: 600;
+            padding: 12px 24px;
+            border-radius: 10px;
+            border: none;
+            transition: all 0.2s;
+            box-shadow: 0 4px 12px rgba(0, 151, 57, 0.3);
+        }
+        .btn-save:hover {
+            background-color: var(--l1-dark);
+            transform: translateY(-2px);
+            color: white;
+        }
+
+        .btn-nav {
+            color: #64748b;
+            font-weight: 500;
+            border: 1px solid transparent;
+            border-radius: 10px;
+            padding: 10px 20px;
+            transition: all 0.2s;
+        }
+        .btn-nav:hover {
+            background-color: #f1f5f9;
+            color: #1e293b;
+        }
+
+        .btn-list {
+            background-color: #e2e8f0;
+            color: #475569;
+            font-weight: 600;
+            border-radius: 10px;
+            padding: 10px 20px;
+        }
+        .btn-list:hover {
+            background-color: #cbd5e1;
+            color: #1e293b;
+        }
+
+    </style>
+</head>
+<body>
+
+<div class="card-form animate-fade-in">
+
+    <!-- Header -->
+    <div class="form-header">
+        <div class="header-icon">
+            <i class="bi" th:classappend="${usuario.id != null} ? 'bi-person-gear' : 'bi-person-plus-fill'"></i>
+        </div>
+        <h3 class="fw-bold mb-1" th:text="${usuario.id != null} ? 'Editar Perfil' : 'Registro de Usuario'"></h3>
+        <p class="mb-0 opacity-75 small"
+           th:text="${usuario.id != null} ? 'Actualizando datos de: ' + ${usuario.nombre} : 'Complete el formulario para dar de alta un nuevo colaborador'">
+        </p>
+    </div>
+
+    <!-- Cuerpo del Formulario -->
+    <div class="card-body p-4 p-md-5">
+
+        <!-- Alertas -->
+        <div th:if="${error}" class="alert alert-danger d-flex align-items-center rounded-3 mb-4" role="alert">
+            <i class="bi bi-exclamation-triangle-fill me-2"></i>
+            <span th:text="${error}"></span>
+        </div>
+        <div th:if="${success}" class="alert alert-success d-flex align-items-center rounded-3 mb-4" role="alert">
+            <i class="bi bi-check-circle-fill me-2"></i>
+            <span th:text="${success}"></span>
+        </div>
+
+        <form th:action="@{/api/admin/usuarios/guardar}" th:object="${usuario}" method="post" autocomplete="off">
+            <input type="hidden" th:field="*{id}" th:if="*{id != null}" />
+
+            <!-- Sección: Datos Personales -->
+            <h6 class="text-uppercase text-muted fw-bold mb-3" style="font-size: 0.75rem; letter-spacing: 1px;">
+                <i class="bi bi-person-lines-fill me-1"></i> Información Personal
+            </h6>
+
+            <div class="row g-3 mb-4">
+                <div class="col-md-6">
+                    <label for="nombre" class="form-label">Nombres</label>
+                    <div class="input-group">
+                        <span class="input-group-text bg-light border-end-0 rounded-start-3 text-muted"><i class="bi bi-person"></i></span>
+                        <input type="text" id="nombre" th:field="*{nombre}" class="form-control border-start-0 ps-0" placeholder="Ej. Juan Carlos" required>
+                    </div>
+                </div>
+
+                <div class="col-md-6">
+                    <label for="apellido" class="form-label">Apellidos</label>
+                    <input type="text" id="apellido" th:field="*{apellido}" class="form-control" placeholder="Ej. Pérez López" required>
+                </div>
+            </div>
+
+            <div class="row g-3 mb-4">
+                <div class="col-md-6">
+                    <label for="dni" class="form-label">DNI / Documento</label>
+                    <input type="text" id="dni" th:field="*{dni}" class="form-control" placeholder="00000000" maxlength="8" required>
+                </div>
+
+                <div class="col-md-6">
+                    <label for="email" class="form-label">Correo Electrónico</label>
+                    <div class="input-group">
+                        <span class="input-group-text bg-light border-end-0 rounded-start-3 text-muted"><i class="bi bi-envelope"></i></span>
+                        <input type="email" id="email" th:field="*{email}" class="form-control border-start-0 ps-0" placeholder="usuario@linea1.pe" required>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sección: Seguridad y Acceso -->
+            <h6 class="text-uppercase text-muted fw-bold mb-3 mt-4" style="font-size: 0.75rem; letter-spacing: 1px;">
+                <i class="bi bi-shield-lock-fill me-1"></i> Configuración de Acceso
+            </h6>
+
+            <div class="row g-3 mb-4">
+                <div class="col-md-6">
+                    <label for="rol" class="form-label">Rol en el Sistema</label>
+                    <select id="rol" th:field="*{rol}" class="form-select" required>
+                        <option value="" disabled selected>Seleccione Rol...</option>
+                        <option th:value="ADMIN" class="fw-bold">ADMINISTRADOR</option>
+                        <option th:value="USER">COLABORADOR</option>
+                    </select>
+                    <small class="text-muted d-block mt-1" style="font-size: 0.75rem">Define los permisos de visualización y edición.</small>
+                </div>
+
+                <div class="col-md-6">
+                    <label for="contrasenaHash" class="form-label">Contraseña</label>
+                    <div class="input-group">
+                        <span class="input-group-text bg-light border-end-0 rounded-start-3 text-muted"><i class="bi bi-key"></i></span>
+                        <!-- Condicional para placeholder -->
+                        <input type="password" id="contrasenaHash"
+                               th:name="${usuario.id == null ? 'contrasenaHash' : 'nuevaContrasena'}"
+                               th:field="*{contrasenaHash}"
+                               class="form-control border-start-0 ps-0"
+                               th:placeholder="${usuario.id == null} ? 'Crear contraseña segura' : 'Dejar vacío para mantener actual'"
+                               th:required="${usuario.id == null}"
+                               autocomplete="new-password"/>
+                    </div>
+                    <small th:if="${usuario.id != null}" class="text-success mt-1 d-block" style="font-size: 0.75rem;">
+                        <i class="bi bi-info-circle"></i> Solo llenar si desea cambiar la clave.
+                    </small>
+                </div>
+            </div>
+
+            <!-- Switch de Activo -->
+            <div class="bg-light p-3 rounded-3 mb-4 d-flex align-items-center justify-content-between border">
+                <div>
+                    <label class="form-check-label fw-bold text-dark mb-0" for="activo">Estado de Cuenta</label>
+                    <small class="d-block text-muted">Si se desactiva, el usuario no podrá iniciar sesión.</small>
+                </div>
+                <div class="form-check form-switch">
+                    <input class="form-check-input" type="checkbox" role="switch" id="activo" th:field="*{activo}" style="width: 3rem; height: 1.5rem;">
+                </div>
+            </div>
+
+            <hr class="my-4 text-muted opacity-25"/>
+
+            <!-- Botonera de Acciones -->
+            <div class="d-flex flex-column flex-md-row justify-content-between align-items-center gap-3">
+
+                <!-- Grupo Izquierdo (Navegación) -->
+                <div class="order-2 order-md-1 d-flex gap-2 w-100 w-md-auto">
+                    <a th:href="@{/admin/home}" class="btn btn-nav flex-fill text-center" title="Volver al Dashboard">
+                        <i class="bi bi-house-door me-1"></i> Inicio
+                    </a>
+                    <a th:href="@{/api/admin/usuarios/ver}" class="btn btn-list flex-fill text-center" title="Ver lista de usuarios">
+                        <i class="bi bi-list-ul me-1"></i> Listado
+                    </a>
+                </div>
+
+                <!-- Grupo Derecho (Acción Principal) -->
+                <div class="order-1 order-md-2 w-100 w-md-auto">
+                    <button type="submit" class="btn btn-save w-100">
+                        <i class="bi bi-check-lg me-2"></i>
+                        <span th:text="${usuario.id != null} ? 'Guardar Cambios' : 'Registrar Usuario'"></span>
+                    </button>
+                </div>
+
+            </div>
+
+        </form>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

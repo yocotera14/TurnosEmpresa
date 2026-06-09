@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Calendario de Turnos - Línea 1</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
+
+    <style>
+        :root {
+            --l1-primary: #009739;
+            --l1-dark: #006827;
+            --l1-light: #e8f5e9;
+            --bg-body: #f8f9fa;
+            --text-dark: #1f2937;
+        }
+
+        body {
+            background-color: var(--bg-body);
+            font-family: 'Inter', sans-serif;
+            color: var(--text-dark);
+        }
+
+        /* Navbar */
+        .navbar {
+            background-color: white;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+            padding: 0.8rem 1rem;
+        }
+
+        /* Header del Calendario */
+        .calendar-header {
+            background: white;
+            border-radius: 16px 16px 0 0;
+            padding: 1.5rem;
+            border-bottom: 1px solid #eee;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .month-title {
+            font-weight: 700;
+            color: var(--l1-primary);
+            font-size: 1.5rem;
+            text-transform: capitalize;
+            margin: 0 1rem;
+        }
+
+        .nav-btn {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            border: 1px solid #eee;
+            background: white;
+            color: #666;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+            text-decoration: none;
+        }
+        .nav-btn:hover {
+            background-color: var(--l1-primary);
+            color: white;
+            border-color: var(--l1-primary);
+        }
+
+        /* GRID DEL CALENDARIO */
+        .calendar-container {
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.05);
+            overflow: hidden;
+            margin-bottom: 3rem;
+        }
+
+        .calendar-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            border-top: 1px solid #eee;
+            background-color: #f3f4f6; /* Color de las líneas del grid */
+            gap: 1px; /* Crea las líneas separadoras */
+        }
+
+        /* Cabeceras de días (LUN, MAR...) */
+        .day-header {
+            background-color: white;
+            color: #9ca3af;
+            font-weight: 600;
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            text-align: center;
+            padding: 15px 0;
+            letter-spacing: 1px;
+        }
+
+        /* Celdas de días */
+        .calendar-day {
+            background-color: white;
+            min-height: 140px;
+            padding: 12px;
+            position: relative;
+            cursor: pointer;
+            transition: background-color 0.2s;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        .calendar-day:hover {
+            background-color: #f9fafb;
+        }
+
+        .calendar-day:hover .day-number {
+            color: var(--l1-primary);
+            transform: scale(1.1);
+        }
+
+        .day-number {
+            font-weight: 600;
+            font-size: 1.1rem;
+            color: #374151;
+            margin-bottom: 5px;
+            transition: all 0.2s;
+        }
+
+        /* ESTADOS VISUALES */
+
+        /* 1. Asignado con Detalles (Verde) */
+        .state-details {
+            background-color: #f0fdf4 !important; /* Verde muy claro */
+        }
+        .state-details::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 4px;
+            height: 100%;
+            background-color: var(--l1-primary);
+        }
+
+        /* 2. Asignado Simple (Amarillo/Naranja) */
+        .state-assigned {
+            background-color: #fffbeb !important; /* Amarillo muy claro */
+        }
+        .state-assigned::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 4px;
+            height: 100%;
+            background-color: #f59e0b; /* Ambar */
+        }
+
+        /* Badges dentro del día */
+        .status-badge {
+            font-size: 0.75rem;
+            padding: 4px 8px;
+            border-radius: 6px;
+            margin-top: auto;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            width: fit-content;
+        }
+
+        .badge-success { background: #dcfce7; color: #166534; }
+        .badge-warning { background: #fef3c7; color: #92400e; }
+        .badge-empty   { color: #d1d5db; font-size: 1.5rem; align-self: center; opacity: 0.3; }
+
+        .empty-day-block {
+            background-color: #f9fafb;
+            cursor: default;
+        }
+
+        /* MODAL ESTILIZADO */
+        .modal-header {
+            background: linear-gradient(135deg, var(--l1-primary), var(--l1-dark));
+            color: white;
+            border: none;
+        }
+        .btn-option {
+            text-align: left;
+            padding: 1.5rem;
+            border: 2px solid #eee;
+            border-radius: 12px;
+            background: white;
+            color: var(--text-dark);
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            height: 100%;
+        }
+        .btn-option:hover {
+            border-color: var(--l1-primary);
+            box-shadow: 0 5px 15px rgba(0, 151, 57, 0.1);
+            transform: translateY(-2px);
+        }
+        .icon-square {
+            width: 45px;
+            height: 45px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+            flex-shrink: 0;
+        }
+
+    </style>
+</head>
+<body>
+
+<nav class="navbar fixed-top">
+    <div class="container-fluid">
+        <a class="text-decoration-none d-flex align-items-center text-secondary" th:href="@{/admin/home}">
+            <i class="bi bi-arrow-left-circle-fill fs-4 me-2 text-success"></i>
+            <span class="fw-medium">Volver al Panel</span>
+        </a>
+        <div class="d-flex align-items-center">
+            <span class="badge bg-success bg-opacity-10 text-success border border-success px-3 py-2 rounded-pill">
+                <i class="bi bi-calendar3 me-1"></i> Planificación Mensual
+            </span>
+        </div>
+    </div>
+</nav>
+
+<div class="container content" style="margin-top: 80px;">
+
+    <div th:if="${error}" class="alert alert-danger shadow-sm border-0 rounded-3 mb-4"><i class="bi bi-exclamation-octagon me-2"></i> <span th:text="${error}"></span></div>
+    <div th:if="${success}" class="alert alert-success shadow-sm border-0 rounded-3 mb-4"><i class="bi bi-check-circle me-2"></i> <span th:text="${success}"></span></div>
+    <div th:if="${advertencia}" class="alert alert-warning shadow-sm border-0 rounded-3 mb-4"><i class="bi bi-info-circle me-2"></i> <span th:text="${advertencia}"></span></div>
+
+    <div class="calendar-container">
+
+        <div class="calendar-header">
+            <!-- RUTA CORREGIDA: Incluye /planificacion para coincidir con el Controller -->
+            <a th:href="@{/api/admin/turnos/planificacion/calendario(anio=${anioAnterior}, mes=${mesAnterior})}"
+               class="nav-btn" title="Mes Anterior">
+                <i class="bi bi-chevron-left"></i>
+            </a>
+
+            <div class="text-center">
+                <div class="month-title" th:text="${mesNombre} + ' ' + ${anio}">Noviembre 2025</div>
+                <small class="text-muted">Seleccione un día para gestionar turnos</small>
+            </div>
+
+            <!-- RUTA CORREGIDA: Incluye /planificacion para coincidir con el Controller -->
+            <a th:href="@{/api/admin/turnos/planificacion/calendario(anio=${anioSiguiente}, mes=${mesSiguiente})}"
+               class="nav-btn" title="Mes Siguiente">
+                <i class="bi bi-chevron-right"></i>
+            </a>
+        </div>
+
+        <div class="calendar-grid">
+            <div class="day-header">Lunes</div>
+            <div class="day-header">Martes</div>
+            <div class="day-header">Miércoles</div>
+            <div class="day-header">Jueves</div>
+            <div class="day-header">Viernes</div>
+            <div class="day-header">Sábado</div>
+            <div class="day-header text-danger">Domingo</div>
+
+            <th:block th:each="i : ${#numbers.sequence(1, diasVaciosInicio)}">
+                <div class="calendar-day empty-day-block"></div>
+            </th:block>
+
+            <th:block th:each="i : ${#numbers.sequence(1, totalDias)}">
+                <th:block th:with="
+                    diaFormatted=${i < 10 ? '0' + i : i},
+                    mesFormatted=${mesNumero < 10 ? '0' + mesNumero : mesNumero},
+                    fechaCompleta=${anio + '-' + mesFormatted + '-' + diaFormatted},
+                    estadoDia=${turnosPorFecha[ T(java.time.LocalDate).parse(fechaCompleta) ]}
+                    ">
+
+                    <div class="calendar-day"
+                         th:data-date="${fechaCompleta}"
+                         th:classappend="${estadoDia == 'Asignado' ? 'state-assigned' : (estadoDia == 'Asignado con detalles' ? 'state-details' : '')}"
+                         data-bs-toggle="modal" data-bs-target="#selectionModal">
+
+                        <div class="d-flex justify-content-between">
+                            <span class="day-number" th:text="${i}">1</span>
+                            <i th:if="${estadoDia != 'Disponible'}" class="bi bi-circle-fill" style="font-size: 6px; color: var(--l1-primary);"></i>
+                        </div>
+
+                        <div th:if="${estadoDia == 'Asignado con detalles'}" class="status-badge badge-success">
+                            <i class="bi bi-check2-all"></i> Completo
+                        </div>
+
+                        <div th:if="${estadoDia == 'Asignado'}" class="status-badge badge-warning">
+                            <i class="bi bi-hourglass-split"></i> Turnos Base
+                        </div>
+
+                        <div th:if="${estadoDia == null or estadoDia == 'Disponible'}" class="status-badge badge-empty">
+                            <i class="bi bi-plus-lg"></i>
+                        </div>
+
+                    </div>
+                </th:block>
+            </th:block>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="selectionModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content border-0 overflow-hidden rounded-4">
+            <div class="modal-header py-3">
+                <h5 class="modal-title fs-5"><i class="bi bi-calendar-check me-2"></i> Gestión del Día <span id="selected-date-display" class="fw-bold text-warning"></span></h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+
+            <div class="modal-body p-5 bg-light">
+                <p class="text-center text-muted mb-4">¿Cómo desea gestionar la operación para este día?</p>
+
+                <div class="row g-4">
+                    <div class="col-md-6">
+                        <a id="main-action-link" class="btn-option text-decoration-none h-100">
+                            <div class="icon-square bg-primary bg-opacity-10 text-primary">
+                                <i id="main-icon" class="bi bi-keyboard"></i>
+                            </div>
+                            <div>
+                                <h6 class="fw-bold mb-1" id="main-title">Asignación Manual</h6>
+                                <small class="text-muted" id="main-desc">Editar turnos uno a uno.</small>
+                            </div>
+                        </a>
+                    </div>
+
+                    <div class="col-md-6">
+                        <a id="excel-link" class="btn-option text-decoration-none h-100">
+                            <div class="icon-square bg-success bg-opacity-10 text-success">
+                                <i class="bi bi-file-earmark-spreadsheet"></i>
+                            </div>
+                            <div>
+                                <h6 class="fw-bold mb-1" id="excel-title">Cargar Excel</h6>
+                                <small class="text-muted" id="excel-desc">Importar detalles masivamente.</small>
+                            </div>
+                        </a>
+                    </div>
+                </div>
+
+                <div id="warning-container" class="alert alert-warning mt-4 mb-0 d-none text-center small border-0">
+                    <i class="bi bi-exclamation-triangle-fill me-1"></i> <span id="warning-text"></span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script th:inline="javascript">
+    document.addEventListener('DOMContentLoaded', function() {
+        const selectionModal = document.getElementById('selectionModal');
+        const selectedDateDisplay = document.getElementById('selected-date-display');
+
+        // Elementos del Modal
+        const mainActionLink = document.getElementById('main-action-link');
+        const mainTitle = document.getElementById('main-title');
+        const mainDesc = document.getElementById('main-desc');
+        const mainIcon = document.getElementById('main-icon');
+
+        const excelLink = document.getElementById('excel-link');
+        const excelTitle = document.getElementById('excel-title');
+        const excelDesc = document.getElementById('excel-desc');
+
+        const warningContainer = document.getElementById('warning-container');
+        const warningText = document.getElementById('warning-text');
+
+        const turnosPorFecha = /*[[${turnosPorFecha}]]*/ {};
+
+        selectionModal.addEventListener('show.bs.modal', function (event) {
+            const button = event.relatedTarget;
+            const date = button.getAttribute('data-date');
+            const estadoDia = turnosPorFecha[date] || "Disponible";
+
+            // Formato de fecha bonito
+            const fechaObj = new Date(date + 'T00:00:00');
+            selectedDateDisplay.textContent = fechaObj.toLocaleDateString('es-ES', {
+                weekday: 'long', day: 'numeric', month: 'long'
+            });
+
+            // URLs
+            const manualUrl = '/api/admin/turnos/carga-manual-un-dia?fecha=' + date;
+            const excelUrl = '/api/admin/turnos/carga-excel-un-dia?fecha=' + date;
+            const revisionUrl = '/api/admin/turnos/revision-turnos?fecha=' + date;
+
+            // Resetear estados visuales (importante resetear columnas)
+            warningContainer.classList.add('d-none');
+            mainActionLink.parentElement.style.display = 'block'; // Mostrar columna manual por defecto
+            mainActionLink.parentElement.className = 'col-md-6';
+            excelLink.parentElement.className = 'col-md-6';
+
+            // Resetear textos por defecto
+            excelDesc.textContent = "Importar detalles masivamente.";
+            excelTitle.textContent = "Cargar Excel";
+
+            // Lógica de Estados
+            if (estadoDia === 'Disponible') {
+                // Caso 1: Vacío
+                mainActionLink.href = manualUrl;
+                mainTitle.textContent = "Asignación Manual";
+                mainDesc.textContent = "Crear turnos desde cero.";
+                mainIcon.className = "bi bi-keyboard";
+                mainActionLink.style.borderColor = "#eee";
+
+                excelTitle.textContent = "Cargar Detalles (Excel)";
+                excelLink.href = excelUrl;
+                excelLink.style.borderColor = "#eee";
+
+            } else if (estadoDia === 'Asignado') {
+                // Caso 2: Turnos Simples (Amarillo) -> MOSTRAR SOLO CARGA DE DETALLES
+
+                // 1. Ocultar opción Manual
+                mainActionLink.parentElement.style.display = 'none';
+
+                // 2. Hacer que la opción Excel ocupe todo el ancho
+                excelLink.parentElement.className = 'col-12';
+
+                // 3. Cambiar Texto a "Cargar Detalles del Día"
+                excelTitle.textContent = "Cargar Detalles del Día";
+                excelDesc.textContent = "Subir archivo de detalles operativos (Toma/Deja) para completar los turnos base.";
+                excelLink.href = excelUrl;
+
+                // Alerta explicativa
+                warningContainer.classList.remove('d-none');
+                warningText.textContent = "Faltan los detalles operativos para este día. Por favor suba el archivo correspondiente.";
+
+            } else {
+                // Caso 3: Completo (Verde) -> VER
+                mainActionLink.href = revisionUrl;
+                mainTitle.textContent = "Visualizar Detalles";
+                mainDesc.textContent = "Ver tabla de turnos y segmentos.";
+                mainIcon.className = "bi bi-eye-fill";
+                // Cambiar estilo a "Info"
+                mainActionLink.querySelector('.icon-square').classList.replace('bg-primary', 'bg-info');
+                mainActionLink.querySelector('.icon-square').classList.replace('text-primary', 'text-info');
+
+                excelTitle.textContent = "Sobrescribir con Excel";
+                excelLink.href = excelUrl;
+
+                warningContainer.classList.remove('d-none');
+                warningText.textContent = "Este día ya está planificado. Cualquier carga nueva reemplazará los datos actuales.";
+            }
+        });
+
+        // Restaurar colores al cerrar
+        selectionModal.addEventListener('hidden.bs.modal', function () {
+             const iconSquare = mainActionLink.querySelector('.icon-square');
+             iconSquare.className = 'icon-square bg-primary bg-opacity-10 text-primary';
+             iconSquare.classList.remove('bg-info', 'text-info'); // Limpiar clases extra
+        });
+    });
+</script>
+
+</body>
+</html>

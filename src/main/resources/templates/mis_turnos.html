@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Mis Turnos</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
+    <style>
+        body { background-color: #f4f6f9; }
+        .navbar-dark { background-color: #3f72af !important; }
+        .card-semana { transition: all 0.2s ease-in-out; border-left: 5px solid #6c757d; }
+        .semana-actual { border-left-color: #0d6efd; box-shadow: 0 4px 15px rgba(13, 110, 253, 0.2); }
+        .turno-dia-card {
+            border: 1px solid #e9ecef;
+            border-radius: 0.5rem;
+            padding: 0.75rem;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            min-height: 110px;
+        }
+        .dia-nombre { font-size: 0.8rem; font-weight: bold; color: #6c757d; }
+        .turno-codigo { font-size: 1.5rem; font-weight: bold; color: #3f72af; }
+        .turno-descanso { color: #6c757d; background-color: #f8f9fa; }
+        .segmento-detalle { border-bottom: 1px solid #eee; padding-bottom: 10px; margin-bottom: 10px; }
+        .segmento-detalle:last-child { border-bottom: none; margin-bottom: 0; padding-bottom: 0; }
+        .detalle-label { font-size: 0.8rem; color: #6c757d; font-weight: bold; }
+        .detalle-valor { font-weight: 500; }
+        .simple-shift-card { background-color: #e6f7ff; border-left: 5px solid #007bff; padding: 15px; border-radius: 8px; }
+        #modal-error-message { white-space: pre-wrap; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+<nav class="navbar navbar-expand-lg navbar-dark shadow-sm">
+    <div class="container-fluid">
+        <a class="navbar-brand d-flex align-items-center" href="/home">
+            <i class="bi bi-arrow-left-circle-fill me-2"></i>
+            <span class="fw-bold ms-2">Volver al Panel</span>
+        </a>
+    </div>
+</nav>
+
+<div class="container my-4 my-md-5">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="display-6 mb-0" th:text="|Horarios de ${nombreEmpleado}|">Mis Horarios</h2>
+            <p class="lead text-muted mb-0" th:if="${!mostrarTodos}">Mostrando la semana actual y próximas asignaciones.</p>
+            <p class="lead text-muted mb-0" th:if="${mostrarTodos}">Mostrando el historial completo de turnos.</p>
+        </div>
+        <div>
+            <a th:if="${!mostrarTodos}" th:href="@{/user/turnos-view(view='all')}" class="btn btn-outline-secondary">
+                <i class="bi bi-archive-fill me-1"></i> Ver historial completo
+            </a>
+            <a th:if="${mostrarTodos}" th:href="@{/user/turnos-view}" class="btn btn-secondary">
+                <i class="bi bi-calendar-heart me-1"></i> Cerrar Historial
+            </a>
+        </div>
+    </div>
+
+    <div id="turnos-container">
+        <div th:if="${!turnos.isEmpty()}">
+            <div th:each="turno : ${turnos}" class="card card-semana shadow-sm mb-4" th:classappend="${turno.semana == semanaActual} ? 'semana-actual'">
+                <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">
+                        <i class="bi bi-calendar-week me-2"></i>
+                        Semana <span th:text="${turno.semana}"></span> - <span th:text="${turno.anio}"></span>
+                        <span th:if="${turno.semana == semanaActual}" class="badge bg-primary ms-2">Semana Actual</span>
+                    </h5>
+                    <button type="button" class="btn btn-warning" data-bs-toggle="modal" data-bs-target="#solicitudCambioModal"
+                            th:attr="data-semana=${turno.semana}, data-anio=${turno.anio}, data-modo='FULL_WEEK',
+                                     data-turno-lun=${turno.lun}, data-turno-mar=${turno.mar}, data-turno-mie=${turno.mie},
+                                     data-turno-jue=${turno.jue}, data-turno-vie=${turno.vie}, data-turno-sab=${turno.sab},
+                                     data-turno-dom=${turno.dom}">
+                        <i class="bi bi-arrow-left-right me-1"></i> Intercambiar Semana
+                    </button>
+                </div>
+
+                <div class="card-body">
+                    <div class="row g-2">
+                        <div class="col">
+                            <div class="turno-dia-card" th:classappend="${turno.lun == 'D'} ? 'turno-descanso'">
+                                <div>
+                                    <div class="dia-nombre">LUN</div>
+                                    <div class="turno-codigo" th:text="${turno.lun}">--</div>
+                                </div>
+                                <div class="d-grid gap-1">
+                                    <button th:if="${turno.lun != '--' AND turno.lun != 'D'}"
+                                            class="btn btn-sm btn-outline-primary"
+                                            data-bs-toggle="modal" data-bs-target="#detalleDiaModal"
+                                            th:data-semana=${turno.semana} th:data-anio=${turno.anio}
+                                            th:data-dia-nombre="LUN" th:data-dia-codigo="${turno.lun}">
+                                        Ver Detalles
+                                    </button>
+                                    <button th:if="${turno.lun != '--' AND turno.lun != 'D'}"
+                                            class="btn btn-sm btn-danger"
+                                            data-bs-toggle="modal" data-bs-target="#solicitudCambioModal"
+                                            th:attr="data-semana=${turno.semana}, data-anio=${turno.anio}, data-modo='SINGLE_DAY', data-dia='LUN',
+                                                     data-turno-lun=${turno.lun}, data-turno-mar=${turno.mar}, data-turno-mie=${turno.mie},
+                                                     data-turno-jue=${turno.jue}, data-turno-vie=${turno.vie}, data-turno-sab=${turno.sab},
+                                                     data-turno-dom=${turno.dom}">
+                                        Cambiar Día
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col">
+                            <div class="turno-dia-card" th:classappend="${turno.mar == 'D'} ? 'turno-descanso'">
+                                <div><div class="dia-nombre">MAR</div><div class="turno-codigo" th:text="${turno.mar}">--</div></div>
+                                <div class="d-grid gap-1">
+                                    <button th:if="${turno.mar != '--' AND turno.mar != 'D'}" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#detalleDiaModal" th:data-semana=${turno.semana} th:data-anio=${turno.anio} th:data-dia-nombre="MAR" th:data-dia-codigo="${turno.mar}">Ver Detalles</button>
+                                    <button th:if="${turno.mar != '--' AND turno.mar != 'D'}" class="btn btn-sm btn-danger" data-bs-toggle="modal" data-bs-target="#solicitudCambioModal" th:attr="data-semana=${turno.semana}, data-anio=${turno.anio}, data-modo='SINGLE_DAY', data-dia='MAR', data-turno-lun=${turno.lun}, data-turno-mar=${turno.mar}, data-turno-mie=${turno.mie}, data-turno-jue=${turno.jue}, data-turno-vie=${turno.vie}, data-turno-sab=${turno.sab}, data-turno-dom=${turno.dom}">Cambiar Día</button>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col">
+                            <div class="turno-dia-card" th:classappend="${turno.mie == 'D'} ? 'turno-descanso'">
+                                <div><div class="dia-nombre">MIÉ</div><div class="turno-codigo" th:text="${turno.mie}">--</div></div>
+                                <div class="d-grid gap-1">
+                                    <button th:if="${turno.mie != '--' AND turno.mie != 'D'}" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#detalleDiaModal" th:data-semana=${turno.semana} th:data-anio=${turno.anio} th:data-dia-nombre="MIÉ" th:data-dia-codigo="${turno.mie}">Ver Detalles</button>
+                                    <button th:if="${turno.mie != '--' AND turno.mie != 'D'}" class="btn btn-sm btn-danger" data-bs-toggle="modal" data-bs-target="#solicitudCambioModal" th:attr="data-semana=${turno.semana}, data-anio=${turno.anio}, data-modo='SINGLE_DAY', data-dia='MIÉ', data-turno-lun=${turno.lun}, data-turno-mar=${turno.mar}, data-turno-mie=${turno.mie}, data-turno-jue=${turno.jue}, data-turno-vie=${turno.vie}, data-turno-sab=${turno.sab}, data-turno-dom=${turno.dom}">Cambiar Día</button>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col">
+                            <div class="turno-dia-card" th:classappend="${turno.jue == 'D'} ? 'turno-descanso'">
+                                <div><div class="dia-nombre">JUE</div><div class="turno-codigo" th:text="${turno.jue}">--</div></div>
+                                <div class="d-grid gap-1">
+                                    <button th:if="${turno.jue != '--' AND turno.jue != 'D'}" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#detalleDiaModal" th:data-semana=${turno.semana} th:data-anio=${turno.anio} th:data-dia-nombre="JUE" th:data-dia-codigo="${turno.jue}">Ver Detalles</button>
+                                    <button th:if="${turno.jue != '--' AND turno.jue != 'D'}" class="btn btn-sm btn-danger" data-bs-toggle="modal" data-bs-target="#solicitudCambioModal" th:attr="data-semana=${turno.semana}, data-anio=${turno.anio}, data-modo='SINGLE_DAY', data-dia='JUE', data-turno-lun=${turno.lun}, data-turno-mar=${turno.mar}, data-turno-mie=${turno.mie}, data-turno-jue=${turno.jue}, data-turno-vie=${turno.vie}, data-turno-sab=${turno.sab}, data-turno-dom=${turno.dom}">Cambiar Día</button>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col">
+                            <div class="turno-dia-card" th:classappend="${turno.vie == 'D'} ? 'turno-descanso'">
+                                <div><div class="dia-nombre">VIE</div><div class="turno-codigo" th:text="${turno.vie}">--</div></div>
+                                <div class="d-grid gap-1">
+                                    <button th:if="${turno.vie != '--' AND turno.vie != 'D'}" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#detalleDiaModal" th:data-semana=${turno.semana} th:data-anio=${turno.anio} th:data-dia-nombre="VIE" th:data-dia-codigo="${turno.vie}">Ver Detalles</button>
+                                    <button th:if="${turno.vie != '--' AND turno.vie != 'D'}" class="btn btn-sm btn-danger" data-bs-toggle="modal" data-bs-target="#solicitudCambioModal" th:attr="data-semana=${turno.semana}, data-anio=${turno.anio}, data-modo='SINGLE_DAY', data-dia='VIE', data-turno-lun=${turno.lun}, data-turno-mar=${turno.mar}, data-turno-mie=${turno.mie}, data-turno-jue=${turno.jue}, data-turno-vie=${turno.vie}, data-turno-sab=${turno.sab}, data-turno-dom=${turno.dom}">Cambiar Día</button>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col">
+                            <div class="turno-dia-card" th:classappend="${turno.sab == 'D'} ? 'turno-descanso'">
+                                <div><div class="dia-nombre">SÁB</div><div class="turno-codigo" th:text="${turno.sab}">--</div></div>
+                                <div class="d-grid gap-1">
+                                    <button th:if="${turno.sab != '--' AND turno.sab != 'D'}" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#detalleDiaModal" th:data-semana=${turno.semana} th:data-anio=${turno.anio} th:data-dia-nombre="SÁB" th:data-dia-codigo="${turno.sab}">Ver Detalles</button>
+                                    <button th:if="${turno.sab != '--' AND turno.sab != 'D'}" class="btn btn-sm btn-danger" data-bs-toggle="modal" data-bs-target="#solicitudCambioModal" th:attr="data-semana=${turno.semana}, data-anio=${turno.anio}, data-modo='SINGLE_DAY', data-dia='SÁB', data-turno-lun=${turno.lun}, data-turno-mar=${turno.mar}, data-turno-mie=${turno.mie}, data-turno-jue=${turno.jue}, data-turno-vie=${turno.vie}, data-turno-sab=${turno.sab}, data-turno-dom=${turno.dom}">Cambiar Día</button>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col">
+                            <div class="turno-dia-card" th:classappend="${turno.dom == 'D'} ? 'turno-descanso'">
+                                <div><div class="dia-nombre">DOM</div><div class="turno-codigo" th:text="${turno.dom}">--</div></div>
+                                <div class="d-grid gap-1">
+                                    <button th:if="${turno.dom != '--' AND turno.dom != 'D'}" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#detalleDiaModal" th:data-semana=${turno.semana} th:data-anio=${turno.anio} th:data-dia-nombre="DOM" th:data-dia-codigo="${turno.dom}">Ver Detalles</button>
+                                    <button th:if="${turno.dom != '--' AND turno.dom != 'D'}" class="btn btn-sm btn-danger" data-bs-toggle="modal" data-bs-target="#solicitudCambioModal" th:attr="data-semana=${turno.semana}, data-anio=${turno.anio}, data-modo='SINGLE_DAY', data-dia='DOM', data-turno-lun=${turno.lun}, data-turno-mar=${turno.mar}, data-turno-mie=${turno.mie}, data-turno-jue=${turno.jue}, data-turno-vie=${turno.vie}, data-turno-sab=${turno.sab}, data-turno-dom=${turno.dom}">Cambiar Día</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div th:if="${turnos.isEmpty()}" class="text-center py-5">
+            <i class="bi bi-calendar-x" style="font-size: 4rem; color: #6c757d;"></i>
+            <h4 class="mt-3">¡Sin Asignación!</h4>
+            <p class="text-muted">No se encontraron turnos asignados a tu usuario.</p>
+        </div>
+    </div>
+</div>
+
+<div class="container my-3">
+    <a th:href="@{/user/solicitudes}" class="btn btn-outline-info">
+        <i class="bi bi-clock-history me-1"></i> Ver Historial de Solicitudes
+    </a>
+</div>
+
+<div class="modal fade" id="solicitudCambioModal" tabindex="-1" aria-labelledby="solicitudCambioModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="solicitudCambioModalLabel">Solicitar Cambio de Turno</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p>Estás solicitando un cambio para la <strong id="modal-info-semana"></strong>.</p>
+                <hr>
+
+                <div class="mb-3">
+                    <label class="form-label fw-bold">1. Tipo de Cambio</label>
+                    <span id="mode-display" class="badge fs-6 bg-primary"></span>
+                    <p id="fixed-day-info" class="small mt-2 text-danger d-none">
+                        Tu turno fijo a ceder: <span class="fw-bold" id="fixed-day-name"></span>
+                    </p>
+                </div>
+
+                <div id="exchange-details">
+                    <div class="mb-3">
+                        <label for="colleague-select" class="form-label fw-bold">2. Intercambiar con:</label>
+                        <select class="form-select" id="colleague-select" disabled>
+                            <option value="">-- Selecciona un compañero --</option>
+                        </select>
+                        <div id="colleague-loading" class="text-center mt-2 d-none">
+                            <div class="spinner-border spinner-border-sm" role="status">
+                                <span class="visually-hidden">Buscando...</span>
+                            </div>
+                            Buscando compañeros...
+                        </div>
+                    </div>
+
+                    <div id="colleague-shift-info" class="mb-3 d-none">
+                        <label class="form-label fw-bold">3. Turno(s) a Recibir (Día del Colega):</label>
+                        <p id="mode-tip" class="small text-muted"></p>
+                        <div id="day-checkboxes-container" class="d-flex flex-wrap">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label for="detalles-solicitud" class="form-label fw-bold">4. Detalles de la solicitud</label>
+                    <textarea class="form-control" id="detalles-solicitud" rows="3" placeholder="Ej: Necesito cambiar mi turno por motivos personales."></textarea>
+                </div>
+
+                <div id="modal-error-alert" class="alert alert-danger d-none mt-3" role="alert">
+                    <i class="bi bi-exclamation-triangle-fill me-2"></i>
+                    <span id="modal-error-message"></span>
+                </div>
+
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <button type="button" class="btn btn-primary" id="btn-enviar-solicitud">
+                    <i class="bi bi-send-fill me-1"></i> Enviar Solicitud
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+<div class="modal fade" id="detalleDiaModal" tabindex="-1" aria-labelledby="detalleDiaModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered"> <div class="modal-content">
+        <div class="modal-header bg-primary text-white">
+            <h5 class="modal-title" id="detalleDiaModalLabel">Detalles del Turno</h5>
+            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+            <h4 id="detalle-dia-titulo" class="mb-3">Cargando...</h4>
+            <div id="detalle-segmentos-container">
+                <div id="detalle-loading" class_="text-center p-4">
+                    <div class="spinner-border text-primary" role="status">
+                        <span class="visually-hidden">Buscando...</span>
+                    </div>
+                    <p class="mt-2">Buscando detalles...</p>
+                </div>
+                <div id="detalle-error" class="alert alert-danger d-none">
+                    No se pudieron cargar los detalles del turno.
+                </div>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
+        </div>
+    </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+<script>
+    // --- Declaraciones de variables ---
+    const solicitudModal = document.getElementById('solicitudCambioModal');
+    const colleagueSelect = document.getElementById('colleague-select');
+    const colleagueLoading = document.getElementById('colleague-loading');
+    const colleagueShiftInfo = document.getElementById('colleague-shift-info');
+    const btnEnviarSolicitud = document.getElementById('btn-enviar-solicitud');
+    const detallesSolicitud = document.getElementById('detalles-solicitud');
+    const dayCheckboxesContainer = document.getElementById('day-checkboxes-container');
+    const fixedDayInfo = document.getElementById('fixed-day-info');
+    const fixedDayName = document.getElementById('fixed-day-name');
+    const modeTip = document.getElementById('mode-tip');
+
+    const modalErrorAlert = document.getElementById('modal-error-alert');
+    const modalErrorMessage = document.getElementById('modal-error-message');
+
+    let currentWeekSchedule = {};
+    let userWeekSchedule = {};
+    let currentExchangeMode = '';
+    let currentSingleDay = '';
+    let currentSemana = null;
+    let currentAnio = null;
+    const DAYS_ORDER = ['LUN', 'MAR', 'MIÉ', 'JUE', 'VIE', 'SÁB', 'DOM'];
+    const scheduleCache = {};
+    const NON_EXCHANGEABLE_SHIFTS = new Set([
+        "SLC", "SUSP", "D", "VAC", "DM", "LIC", "EMO", "C.VIRTUAL", "ENTREVISTA", "GH",
+        "DVC", "ADMIN", "VCNOVB", "INVTB+CURSOPC", "INVTV+CURSOPC", "INVMB+CURSOPC",
+        "EMO+CURSOPC", "INVMV+CURSOPC", "TALLER", "OINTER-INV", "CURSO"
+    ]);
+
+    const normalizeShiftCode = (code) => {
+        if (!code || code === 'null' || code === '--' || code.trim() === '' || code.toUpperCase() === 'D') return 'D';
+        return code.toUpperCase();
+    };
+
+    // --- (Función generateDayCheckboxes - AHORA SOLO PARA SINGLE_DAY) ---
+    const generateDayCheckboxes = (userSchedule, singleDay) => {
+        dayCheckboxesContainer.innerHTML = '';
+        DAYS_ORDER.forEach(day => {
+            const userCode = normalizeShiftCode(userSchedule[day]);
+
+            // CSS para resaltar el día que el usuario está cediendo
+            const highlightClass = (day === singleDay) ? 'fw-bold text-danger' : '';
+
+            const dayDiv = document.createElement('div');
+            dayDiv.className = 'form-check me-3 mb-2';
+            dayDiv.innerHTML = `
+                <input class="form-check-input day-check" type="checkbox" id="check-${day}" data-day="${day}" disabled>
+                <label class="form-check-label ${highlightClass}" for="check-${day}">
+                    ${day} (<span id="user-${day}-shift" class="text-danger small fw-bold">${userCode}</span> &rarr; <span id="colleague-${day}-shift" class="text-info small fw-bold">--</span>)
+                </label>
+            `;
+            dayCheckboxesContainer.appendChild(dayDiv);
+        });
+    };
+
+    // --- (Listener 'show.bs.modal' - CORREGIDO) ---
+    solicitudModal.addEventListener('show.bs.modal', async (event) => {
+        const button = event.relatedTarget;
+        currentSemana = button.getAttribute('data-semana');
+        currentAnio = button.getAttribute('data-anio');
+        const modo = button.getAttribute('data-modo');
+        const dia = button.getAttribute('data-dia');
+        currentExchangeMode = modo;
+        currentSingleDay = dia;
+
+        const modalInfo = solicitudModal.querySelector('#modal-info-semana');
+        modalInfo.textContent = `Semana ${currentSemana} del año ${currentAnio}`;
+
+        // 1. OBTENER MI HORARIO
+        userWeekSchedule = {
+            'LUN': normalizeShiftCode(button.getAttribute('data-turno-lun')),
+            'MAR': normalizeShiftCode(button.getAttribute('data-turno-mar')),
+            'MIÉ': normalizeShiftCode(button.getAttribute('data-turno-mie')),
+            'JUE': normalizeShiftCode(button.getAttribute('data-turno-jue')),
+            'VIE': normalizeShiftCode(button.getAttribute('data-turno-vie')),
+            'SÁB': normalizeShiftCode(button.getAttribute('data-turno-sab')),
+            'DOM': normalizeShiftCode(button.getAttribute('data-turno-dom'))
+        };
+
+        // 2. Mostrar/Ocultar elementos según el MODO
+        if (currentExchangeMode === 'SINGLE_DAY') {
+             // MODO DÍA X POR DÍA Y
+             fixedDayInfo.classList.remove('d-none'); // Muestra "Tu turno fijo a ceder: VIE"
+             fixedDayName.textContent = `${currentSingleDay} (${userWeekSchedule[currentSingleDay]})`;
+             modeTip.textContent = 'Turno que cedes (Rojo) ↔ Turno que recibes (Azul). Debes seleccionar **un solo día** del colega para el intercambio cruzado.';
+
+             // Mostramos el contenedor de selección de días
+             colleagueShiftInfo.classList.remove('d-none');
+             generateDayCheckboxes(userWeekSchedule, currentSingleDay); // Genera los checkboxes (deshabilitados)
+
+        } else {
+             // MODO SEMANA COMPLETA
+             fixedDayInfo.classList.add('d-none');
+
+             // ¡CORRECCIÓN! Ocultamos la selección de días. Se hará automáticamente.
+             colleagueShiftInfo.classList.add('d-none');
+             dayCheckboxesContainer.innerHTML = '';
+             modeTip.textContent = 'Se intercambiarán todos los días (LUN-DOM) con el colega seleccionado.';
+        }
+
+        // 3. ACTUALIZAR EL MODO VISUAL
+        const modeDisplay = document.getElementById('mode-display');
+        modeDisplay.textContent = currentExchangeMode === 'FULL_WEEK' ? 'SEMANA COMPLETA' : `DÍA X POR DÍA Y`;
+        modeDisplay.className = 'badge fs-6 ' + (currentExchangeMode === 'FULL_WEEK' ? 'bg-info' : 'bg-danger');
+
+        // Limpiar errores al abrir
+        modalErrorAlert.classList.add('d-none');
+        modalErrorMessage.textContent = '';
+        detallesSolicitud.value = ''; // Limpiar nota
+
+        // 4. Cargar TODOS los Colegas
+        colleagueSelect.innerHTML = '<option value="">-- Selecciona un compañero --</option>';
+        colleagueSelect.disabled = true;
+        colleagueLoading.classList.remove('d-none');
+        colleagueSelect.value = '';
+
+        try {
+            const url = `/api/user/colegas-disponibles`;
+            const response = await fetch(url);
+            if (!response.ok) throw new Error('Error al buscar compañeros.');
+            const colleagues = await response.json();
+
+            if (colleagues.length > 0) {
+                colleagues.forEach(colleague => {
+                    const option = document.createElement('option');
+                    option.value = colleague.idEmpleado;
+                    option.textContent = `${colleague.nombre} ${colleague.apellido}`;
+                    colleagueSelect.appendChild(option);
+                });
+                colleagueSelect.disabled = false;
+            } else {
+                colleagueSelect.innerHTML = '<option value="">No se encontraron compañeros.</option>';
+            }
+        } catch (error) {
+             console.error('Error loading colleagues:', error);
+             colleagueSelect.innerHTML = '<option value="">Error de carga. Intenta más tarde.</option>';
+        } finally {
+            colleagueLoading.classList.add('d-none');
+        }
+    });
+
+    // --- (Listener 'change' en colleagueSelect - CORREGIDO) ---
+    // Este listener ahora SOLO actualiza los checkboxes si el modo es SINGLE_DAY
+    colleagueSelect.addEventListener('change', async () => {
+        const colegaId = colleagueSelect.value;
+
+        // Si no es modo SINGLE_DAY, no necesitamos cargar el horario del colega aquí.
+        if (currentExchangeMode !== 'SINGLE_DAY' || !colegaId) {
+            return;
+        }
+
+        // --- Lógica solo para SINGLE_DAY ---
+        const semana = currentSemana;
+        const anio = currentAnio;
+        const cacheKey = `${colegaId}-${semana}-${anio}`;
+
+        // Resetear la vista (modo SINGLE_DAY)
+        generateDayCheckboxes(userWeekSchedule, currentSingleDay); // Regenera los checkboxes deshabilitados
+        colleagueLoading.classList.remove('d-none');
+        modalErrorAlert.classList.add('d-none');
+
+        try {
+            let schedule;
+            if (scheduleCache[cacheKey]) {
+                schedule = scheduleCache[cacheKey];
+            } else {
+                const url = `/api/user/colleague-weekly-shifts?colegaId=${colegaId}&semana=${semana}&anio=${anio}`;
+                const response = await fetch(url);
+                if (!response.ok) throw new Error('Error al cargar horario del colega.');
+                schedule = await response.json();
+                scheduleCache[cacheKey] = schedule;
+            }
+
+            if (schedule) {
+                currentWeekSchedule = {
+                    'LUN': normalizeShiftCode(schedule.lun), 'MAR': normalizeShiftCode(schedule.mar), 'MIÉ': normalizeShiftCode(schedule.mie), 'JUE': normalizeShiftCode(schedule.jue),
+                    'VIE': normalizeShiftCode(schedule.vie), 'SÁB': normalizeShiftCode(schedule.sab), 'DOM': normalizeShiftCode(schedule.dom)
+                };
+
+                // Actualizar UI (solo modo SINGLE_DAY)
+                DAYS_ORDER.forEach(day => {
+                    const colleagueCode = currentWeekSchedule[day];
+                    const targetSpan = document.querySelector(`#colleague-${day}-shift`);
+                    const checkbox = document.querySelector(`.day-check[data-day="${day}"]`);
+
+                    if (targetSpan && checkbox) {
+                         targetSpan.textContent = colleagueCode;
+
+                         // El colega debe tener un turno real (no descanso ni no intercambiable)
+                         const isColleagueAvailable = colleagueCode !== 'D' && !NON_EXCHANGEABLE_SHIFTS.has(colleagueCode);
+
+                         if (isColleagueAvailable) {
+                            checkbox.disabled = false; // Habilitar cualquier día del colega disponible
+                            checkbox.checked = false;
+                         } else {
+                            checkbox.disabled = true;
+                            checkbox.checked = false;
+                         }
+                    }
+                });
+            }
+        } catch (error) {
+            console.error('Error fetching colleague schedule:', error);
+            modalErrorMessage.textContent = 'Error al cargar el horario del colega: ' + error.message;
+            modalErrorAlert.classList.remove('d-none');
+        } finally {
+            colleagueLoading.classList.add('d-none');
+        }
+    });
+
+    // --- (Listener 'change' para SINGLE_DAY - ESENCIAL PARA SELECCIÓN ÚNICA) ---
+    document.addEventListener('change', function(e) {
+        if (e.target && e.target.matches('.day-check') && currentExchangeMode === 'SINGLE_DAY') {
+             if (e.target.checked) {
+                 document.querySelectorAll('.day-check').forEach(other => {
+                     if (other !== e.target) other.checked = false;
+                 });
+             }
+        }
+    });
+
+    // --- (Función getSelectedDays) ---
+    const getSelectedDays = () => {
+        const selectedDays = [];
+        document.querySelectorAll('.day-check:checked:not([disabled])').forEach(checkbox => {
+            selectedDays.push(checkbox.getAttribute('data-day'));
+        });
+        return selectedDays;
+    };
+
+    // --- (Listener 'click' en btnEnviarSolicitud - CORREGIDO) ---
+    btnEnviarSolicitud.addEventListener('click', async () => {
+        const colegaId = colleagueSelect.value;
+        const semana = currentSemana;
+        const anio = currentAnio;
+        const detalles = detallesSolicitud.value;
+        const selectedMode = currentExchangeMode;
+
+        let intercambios = [];
+
+        // Validaciones del Frontend
+        if (!colegaId) {
+            modalErrorMessage.textContent = 'Debe seleccionar un compañero.';
+            modalErrorAlert.classList.remove('d-none');
+            return;
+        }
+
+        // --- ¡LÓGICA DE CONSTRUCCIÓN DE BODY CORREGIDA! ---
+        if (selectedMode === 'SINGLE_DAY') {
+            const diasColegaSeleccionados = getSelectedDays(); // Usa los checkboxes
+            if (diasColegaSeleccionados.length !== 1) {
+                 modalErrorMessage.textContent = 'Modo DÍA INDIVIDUAL requiere seleccionar exactamente UN día del colega a cambio.';
+                 modalErrorAlert.classList.remove('d-none');
+                 return;
+            }
+            const diaColega = diasColegaSeleccionados[0];
+            intercambios = [{
+                diaSolicitante: currentSingleDay,
+                diaColega: diaColega
+            }];
+
+        } else { // FULL_WEEK
+            // El usuario no selecciona. Añadimos los 7 días automáticamente.
+            intercambios = DAYS_ORDER.map(dia => ({
+                diaSolicitante: dia,
+                diaColega: dia
+            }));
+
+            if (intercambios.length === 0) {
+                 modalErrorMessage.textContent = 'Error al generar la solicitud de semana completa.';
+                 modalErrorAlert.classList.remove('d-none');
+                 return;
+            }
+        }
+
+        const requestBody = {
+            colegaId: colegaId,
+            semana: parseInt(semana),
+            anio: parseInt(anio),
+            intercambios: intercambios,
+            detalles: detalles
+        };
+
+        // ... (Resto del fetch y manejo de error/éxito - sin cambios) ...
+        modalErrorAlert.classList.add('d-none');
+        btnEnviarSolicitud.disabled = true; // Prevenir doble click
+
+        try {
+            const response = await fetch('/api/user/solicitar-cambio', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(requestBody)
+            });
+
+            if (!response.ok) {
+                let errorMsg = "Error desconocido.";
+                try {
+                    const errorData = await response.json();
+                    if (errorData && errorData.message) {
+                        errorMsg = errorData.message;
+                    } else {
+                        errorMsg = `Error ${response.status}: ${response.statusText}`;
+                    }
+                } catch (e) {
+                    errorMsg = `Error ${response.status}. No se pudo leer el detalle del error.`;
+                }
+                throw new Error(errorMsg);
+            }
+
+            const successResponse = await response.json();
+            alert(`✅ Solicitud de cambio válida!\n${successResponse.message}`);
+
+            const bootstrapModal = bootstrap.Modal.getInstance(solicitudModal);
+            bootstrapModal.hide();
+            window.location.href = '/user/solicitudes';
+
+        } catch (error) {
+            console.error('Error al enviar solicitud:', error);
+            modalErrorMessage.textContent = error.message;
+            modalErrorAlert.classList.remove('d-none');
+        } finally {
+            btnEnviarSolicitud.disabled = false; // Reactivar botón
+        }
+    });
+
+    // --- (Lógica del Modal de Detalles - Sin Cambios) ---
+    const detalleModal = document.getElementById('detalleDiaModal');
+    const detalleContainer = document.getElementById('detalle-segmentos-container');
+    const detalleTitulo = document.getElementById('detalle-dia-titulo');
+    const detalleLoading = document.getElementById('detalle-loading');
+    const detalleError = document.getElementById('detalle-error');
+    const formatTime = (timeString) => timeString ? timeString.substring(0, 5) : 'N/A';
+    const isSimpleShift = (segment) => (
+        (segment.toma === null || segment.toma === '') &&
+        (segment.deja === null || segment.deja === '') &&
+        (segment.carreraConducir === null || segment.carreraConducir === '')
+    );
+    const generateSimpleShiftHtml = (seg) => {
+        const horaInicio = formatTime(seg.horaInicioEfectiva);
+        const horaFin = formatTime(seg.horaFinEfectiva);
+        const base = seg.tipoTurno || 'N/A';
+        return `
+            <div class="simple-shift-card">
+                <h5 class="text-primary">${seg.codigoTurno || 'N/A'} - Resumen Diario</h5>
+                <div class="row g-2 mt-3">
+                    <div class="col-md-4"><div class="detalle-label">HORA INICIO</div><div class="detalle-valor">${horaInicio}</div></div>
+                    <div class="col-md-4"><div class="detalle-label">HORA FIN</div><div class="detalle-valor">${horaFin}</div></div>
+                    <div class="col-md-4"><div class="detalle-label">BASE</div><div class="detalle-valor">${base}</div></div>
+                    <div class="col-12"><div class="detalle-label">DESCRIPCIÓN/NOTAS</div><div class="detalle-valor">${seg.notas || 'Turno operativo sin detalles de carrera.'}</div></div>
+                </div>
+            </div>
+        `;
+    };
+    const generateSegmentHtml = (seg, index) => {
+        const hInicio = formatTime(seg.horaInicioEfectiva);
+        const hFin = formatTime(seg.horaFinEfectiva);
+        const hSalida = formatTime(seg.horaSalidaSegmento);
+        const hLlegada = formatTime(seg.horaLlegadaSegmento);
+        return `
+            <div class="segmento-detalle">
+                <h6 class="text-primary">Segmento ${index + 1}: ${seg.codigoTurno || 'N/A'} (${seg.carreraConducir || 'N/A'})</h6>
+                <div class="row g-2">
+                    <div class="col-md-4"><div class="detalle-label">HORARIO TURNO</div><div class="detalle-valor">${hInicio} - ${hFin}</div></div>
+                    <div class="col-md-4"><div class="detalle-label">HORARIO CARRERA</div><div class="detalle-valor">${hSalida} - ${hLlegada}</div></div>
+                    <div class="col-md-4"><div class="detalle-label">ORIGEN / DESTINO</div><div class="detalle-valor">${seg.origen || 'N/A'} -> ${seg.destino || 'N/A'}</div></div>
+                    <div class="col-md-4"><div class="detalle-label">TOMA / DEJA</div><div class="detalle-valor">${seg.toma || 'N/A'} / ${seg.deja || 'N/A'}</div></div>
+                    <div class="col-md-8"><div class="detalle-label">NOTAS</div><div class="detalle-valor">${seg.notas || 'Sin notas'}</div></div>
+                </div>
+            </div>
+        `;
+    };
+    detalleModal.addEventListener('show.bs.modal', async (event) => {
+        const button = event.relatedTarget;
+        const anio = button.getAttribute('data-anio');
+        const semana = button.getAttribute('data-semana');
+        const diaNombre = button.getAttribute('data-dia-nombre');
+        const diaCodigo = button.getAttribute('data-dia-codigo');
+        detalleTitulo.textContent = `Turno ${diaCodigo} (${diaNombre} - Semana ${semana})`;
+        detalleContainer.innerHTML = '';
+        detalleContainer.appendChild(detalleLoading);
+        detalleLoading.classList.remove('d-none');
+        detalleError.classList.add('d-none');
+        try {
+            const url = `/user/turnos/detalles?anio=${anio}&semana=${semana}&dia=${diaNombre}`;
+            const response = await fetch(url);
+            if (!response.ok) {
+                const errorText = await response.text();
+                throw new Error('Server Error: ' + errorText);
+            }
+            const segmentos = await response.json();
+            detalleLoading.classList.add('d-none');
+            if (segmentos && segmentos.length > 0) {
+                const firstSegment = segmentos[0];
+                let contentHtml = '';
+                if (segmentos.length === 1 && isSimpleShift(firstSegment)) {
+                    contentHtml = generateSimpleShiftHtml(firstSegment);
+                } else {
+                    segmentos.forEach((seg, index) => {
+                        contentHtml += generateSegmentHtml(seg, index);
+                    });
+                }
+                detalleContainer.innerHTML = contentHtml;
+            } else {
+                detalleContainer.innerHTML = '<div class="alert alert-warning">No se encontraron datos detallados para este día. El turno es de tipo básico/sin horas registradas.</div>';
+            }
+        } catch (error) {
+            console.error('Error al cargar detalles del turno:', error);
+            const errorMsg = error.message.includes('Server Error') ? 'Error al obtener datos del servidor.' : 'Error de red o formato inesperado.';
+            detalleContainer.innerHTML = `<div class="alert alert-danger">${errorMsg}</div>`;
+            document.getElementById('detalle-loading').classList.add('d-none');
+            document.getElementById('detalle-error').classList.remove('d-none');
+        }
+    });
+</script>
+</body>
+</html>

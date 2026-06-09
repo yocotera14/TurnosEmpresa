@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Planificación Semanal - Línea 1</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
+
+    <style>
+        :root {
+            --l1-primary: #009739;
+            --l1-light: #e8f5e9;
+            --l1-hover: #007a2e;
+            --text-dark: #1e293b;
+            --text-muted: #64748b;
+            --bg-body: #f1f5f9;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-body);
+            color: var(--text-dark);
+        }
+
+        /* Navbar Minimalista */
+        .navbar {
+            background-color: white;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+            padding: 0.8rem 1rem;
+        }
+        .btn-back {
+            color: var(--text-muted);
+            font-weight: 500;
+            text-decoration: none;
+            transition: color 0.2s;
+        }
+        .btn-back:hover {
+            color: var(--l1-primary);
+        }
+
+        /* Tarjetas Principales */
+        .card-custom {
+            border: none;
+            border-radius: 16px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+            background: white;
+            overflow: hidden;
+        }
+
+        .card-header-custom {
+            background: white;
+            padding: 1.5rem;
+            border-bottom: 1px solid #e2e8f0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+
+        /* Estilos de la Tabla */
+        .table-container {
+            max-height: 70vh;
+            overflow-y: auto;
+            border-radius: 0 0 16px 16px;
+        }
+
+        .table-custom {
+            margin-bottom: 0;
+            border-collapse: separate;
+            border-spacing: 0;
+            font-size: 0.9rem;
+        }
+
+        .table-custom thead th {
+            background-color: var(--l1-primary);
+            color: white;
+            font-weight: 600;
+            text-transform: uppercase;
+            font-size: 0.75rem;
+            letter-spacing: 0.5px;
+            padding: 12px;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            border: none;
+        }
+
+        .table-custom tbody tr:hover {
+            background-color: var(--l1-light);
+        }
+
+        .table-custom td {
+            vertical-align: middle;
+            border-bottom: 1px solid #f1f5f9;
+            padding: 10px;
+        }
+
+        /* Badges de Turnos */
+        .shift-badge {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 35px;
+            height: 30px;
+            border-radius: 8px;
+            font-weight: 700;
+            font-size: 0.85rem;
+            color: var(--l1-primary);
+            background-color: rgba(0, 151, 57, 0.1);
+        }
+
+        /* Lógica visual para 'D' (Descanso) u otros códigos especiales */
+        .shift-descanso {
+            color: #ef4444; /* Rojo */
+            background-color: rgba(239, 68, 68, 0.1);
+        }
+        .shift-empty {
+            color: #cbd5e1;
+            font-weight: 400;
+        }
+
+        /* Sidebar de Carga */
+        .upload-zone {
+            border: 2px dashed #cbd5e1;
+            border-radius: 12px;
+            padding: 2rem;
+            text-align: center;
+            background-color: #f8fafc;
+            transition: all 0.2s;
+            cursor: pointer;
+        }
+        .upload-zone:hover {
+            border-color: var(--l1-primary);
+            background-color: var(--l1-light);
+        }
+        .upload-icon {
+            font-size: 2rem;
+            color: var(--l1-primary);
+            margin-bottom: 0.5rem;
+        }
+
+        /* Navegación Semanas */
+        .nav-week-btn {
+            background-color: white;
+            border: 1px solid #e2e8f0;
+            color: var(--text-dark);
+            padding: 0.4rem 1rem;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            transition: all 0.2s;
+        }
+        .nav-week-btn:hover {
+            background-color: #f8fafc;
+            border-color: var(--l1-primary);
+            color: var(--l1-primary);
+        }
+
+        /* Scrollbar fino */
+        .table-container::-webkit-scrollbar { width: 6px; height: 6px; }
+        .table-container::-webkit-scrollbar-track { background: #f1f1f1; }
+        .table-container::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+        .table-container::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+    </style>
+</head>
+<body>
+
+<nav class="navbar fixed-top">
+    <div class="container-fluid">
+        <a class="btn-back d-flex align-items-center" th:href="@{/admin/home}">
+            <i class="bi bi-arrow-left-circle-fill fs-4 me-2 text-success"></i>
+            <span>Volver al Dashboard</span>
+        </a>
+        <div class="d-flex align-items-center gap-2">
+            <span class="badge bg-success rounded-pill px-3 py-2">
+                <i class="bi bi-shield-lock me-1"></i> Admin
+            </span>
+        </div>
+    </div>
+</nav>
+
+<div class="container-fluid content" style="margin-top: 80px; padding-bottom: 40px;">
+
+    <div class="row mb-3" th:if="${error} or ${success} or ${advertencia}">
+        <div class="col-12">
+            <div th:if="${error}" class="alert alert-danger shadow-sm border-0 rounded-3" role="alert">
+                <i class="bi bi-exclamation-triangle-fill me-2"></i> <span th:text="${error}"></span>
+            </div>
+            <div th:if="${success}" class="alert alert-success shadow-sm border-0 rounded-3" role="alert">
+                <i class="bi bi-check-circle-fill me-2"></i> <span th:text="${success}"></span>
+            </div>
+            <div th:if="${advertencia}" class="alert alert-warning shadow-sm border-0 rounded-3" role="alert">
+                <i class="bi bi-info-circle-fill me-2"></i> <span th:text="${advertencia}"></span>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+
+        <div class="col-lg-9">
+            <div class="card-custom h-100">
+
+                <div class="card-header-custom">
+                    <div>
+                        <h5 class="fw-bold mb-1 text-dark">Planificación Semanal</h5>
+                        <p class="text-muted small mb-0">
+                            Vista general de turnos asignados
+                        </p>
+                    </div>
+
+                    <div class="d-flex align-items-center bg-light rounded-3 p-1 border">
+                        <a th:href="@{/api/admin/turnos/asignar-segmentos(fechaInicio=${semanaAnterior})}"
+                           class="btn btn-sm text-secondary border-0" title="Semana Anterior">
+                            <i class="bi bi-chevron-left"></i>
+                        </a>
+
+                        <div class="px-3 text-center border-start border-end">
+                            <small class="d-block text-muted text-uppercase" style="font-size: 0.65rem; letter-spacing: 1px;">Semana del</small>
+                            <span class="fw-bold text-success"
+                                  th:text="${#temporals.format(fechaInicio, 'dd MMM')} + ' - ' + ${#temporals.format(fechaFin, 'dd MMM')}">
+                                20 Nov - 26 Nov
+                            </span>
+                        </div>
+
+                        <a th:href="@{/api/admin/turnos/asignar-segmentos(fechaInicio=${semanaSiguiente})}"
+                           class="btn btn-sm text-secondary border-0" title="Semana Siguiente">
+                            <i class="bi bi-chevron-right"></i>
+                        </a>
+                    </div>
+                </div>
+
+                <div class="table-container">
+                    <table class="table table-custom table-hover w-100">
+                        <thead>
+                        <tr>
+                            <th class="ps-4">DNI</th>
+                            <th>Colaborador</th>
+                            <th th:each="i : ${#numbers.sequence(0, 6)}"
+                                th:with="fecha=${fechaInicio.plusDays(i)}"
+                                class="text-center">
+                                <div th:text="${#temporals.format(fecha, 'EEE', new java.util.Locale('es', 'ES'))}">LUN</div>
+                                <div style="font-size: 0.7rem; opacity: 0.8;"
+                                     th:text="${#temporals.format(fecha, 'dd')}">20</div>
+                            </th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="empleado : ${empleados}">
+                            <td class="ps-4 text-muted font-monospace small" th:text="${empleado.dni}">12345678</td>
+
+                            <td class="fw-bold text-dark" style="min-width: 180px;">
+                                <span th:text="${empleado.apellido}">Apellido</span>,
+                                <span class="fw-normal text-muted" th:text="${empleado.nombre}">Nombre</span>
+                            </td>
+
+                            <td th:each="j : ${#numbers.sequence(0, 6)}"
+                                th:with="
+                                        fechaDia=${fechaInicio.plusDays(j)},
+                                        mapaDias=${turnosCargados?.get(empleado.id)},
+                                        codigoTurno=${mapaDias != null ? mapaDias.get(fechaDia) : null}
+                                    "
+                                class="text-center">
+
+                                    <span class="shift-badge"
+                                          th:classappend="${codigoTurno == 'D' ? 'shift-descanso' : (codigoTurno == null ? 'shift-empty' : '')}">
+
+                                        <span th:if="${codigoTurno != null and codigoTurno != ''}" th:text="${codigoTurno}">T1</span>
+                                        <i th:if="${codigoTurno == null or codigoTurno == ''}" class="bi bi-dash"></i>
+                                    </span>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-3">
+            <div class="card-custom h-100 p-4">
+                <div class="text-center mb-4">
+                    <div class="d-inline-flex align-items-center justify-content-center bg-success bg-opacity-10 rounded-circle p-3 mb-3 text-success">
+                        <i class="bi bi-file-earmark-spreadsheet-fill fs-3"></i>
+                    </div>
+                    <h5 class="fw-bold">Carga Masiva</h5>
+                    <p class="text-muted small">Importar archivo Excel para actualizar los turnos de esta semana.</p>
+                </div>
+
+                <form th:action="@{/api/admin/turnos/procesar-semanal}" method="post" enctype="multipart/form-data">
+
+                    <div class="bg-light border rounded-3 p-3 mb-3 text-center">
+                        <small class="text-uppercase text-muted fw-bold" style="font-size: 0.7rem;">Semana de carga</small>
+                        <div class="fs-5 fw-bold text-dark mt-1" th:text="${#temporals.format(fechaInicio, 'dd/MM/yyyy')}">
+                            20/11/2025
+                        </div>
+                    </div>
+
+                    <input type="hidden" name="fechaInicio" th:value="${fechaInicio}" />
+
+                    <label for="file" class="upload-zone w-100 mb-3">
+                        <i class="bi bi-cloud-arrow-up-fill upload-icon"></i>
+                        <div class="fw-bold text-dark">Elegir Archivo</div>
+                        <div class="small text-muted" id="fileNameDisplay">Formato .xlsx o .csv</div>
+                        <input type="file" id="file" name="file" accept=".xlsx, .xls, .csv" hidden required onchange="updateFileName(this)">
+                    </label>
+
+                    <button type="submit" class="btn btn-success w-100 py-2 fw-bold shadow-sm">
+                        Procesar Archivo
+                    </button>
+
+                    <div class="mt-4 pt-3 border-top">
+                        <small class="d-flex align-items-start text-muted" style="font-size: 0.75rem;">
+                            <i class="bi bi-info-circle me-2 mt-1"></i>
+                            <div>
+                                Esta acción <strong>sobrescribirá</strong> los turnos asignados manualmente para la semana seleccionada.
+                            </div>
+                        </small>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    // Pequeño script para mostrar el nombre del archivo seleccionado
+    function updateFileName(input) {
+        const display = document.getElementById('fileNameDisplay');
+        if (input.files && input.files[0]) {
+            display.textContent = input.files[0].name;
+            display.classList.add('text-success', 'fw-bold');
+        } else {
+            display.textContent = "Formato .xlsx o .csv";
+            display.classList.remove('text-success', 'fw-bold');
+        }
+    }
+</script>
+</body>
+</html>

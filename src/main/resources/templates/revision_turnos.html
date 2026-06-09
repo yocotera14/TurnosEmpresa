@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Revisión de Turnos Cargados</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        .bg-custom-green { background-color: #009739; }
+        .btn-sm i { font-size: 0.8em; }
+
+        /* Tabla más compacta y scroll horizontal */
+        .table td, .table th {
+            font-size: 0.85rem;
+            white-space: nowrap;
+        }
+
+        .table-responsive {
+            overflow-x: auto;
+        }
+        /* Estilo para filas de Turnos Especiales */
+        .special-shift {
+            background-color: #f8f9fa !important; /* Gris claro */
+        }
+        .text-special {
+            font-weight: bold;
+            color: #6c757d;
+        }
+        .text-description {
+            font-style: italic;
+            color: #495057;
+        }
+    </style>
+</head>
+<body>
+
+<nav class="navbar navbar-expand-lg navbar-dark bg-custom-green shadow-sm">
+    <div class="container-fluid">
+        <a class="navbar-brand" th:href="@{/api/admin/turnos/planificacion/calendario}">
+            <i class="fas fa-arrow-left me-2"></i> Volver al Calendario
+        </a>
+    </div>
+</nav>
+
+<div class="container content mt-5 mb-5">
+    <div class="card shadow">
+
+        <div class="card-header bg-custom-green text-white">
+            <h3>Turnos Cargados para el Día: <span th:text="${fechaRevision}"></span></h3>
+        </div>
+
+        <div class="card-body">
+
+            <div th:if="${success}" class="alert alert-success" role="alert">
+                <span th:text="${success}"></span>
+            </div>
+            <div th:if="${error}" class="alert alert-danger" role="alert">
+                <span th:text="${error}"></span>
+            </div>
+
+            <p class="lead text-muted">
+                A continuación se muestran todos los detalles de los segmentos de turnos cargados.
+            </p>
+
+            <div class="table-responsive">
+                <table class="table table-striped table-hover table-bordered mt-4">
+                    <thead class="table-dark">
+                    <tr>
+                        <th>DNI</th>
+                        <th>Empleado</th>
+
+                        <th>Cód. Turno</th>
+                        <th>Toma</th>
+                        <th>Deja</th>
+                        <th>Aplica</th>
+                        <th>Tipo</th>
+                        <th>Procede</th>
+                        <th>Carrera Conducir</th>
+                        <th>Origen</th>
+                        <th>Destino</th>
+                        <th>Tren Continua Ref</th>
+                        <th>Ref Bandera</th>
+                        <th>N° Carreras</th>
+                        <th>Notas / Descripción</th>
+
+                        <th>Inicio Efectiva</th>
+                        <th>Fin Efectiva</th>
+                        <th>Inicio Real</th>
+                        <th>Fin Real</th>
+                        <th>Hora Break Inicio</th>
+                        <th>Hora Break Fin</th>
+
+                        <th>Salida Segmento</th>
+                        <th>Llegada Segmento</th>
+                        <th class="text-center" style="width:120px;">Acciones</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="turno : ${turnos}" th:with="
+                            isSegment=${turno.toma != null and turno.toma != ''},
+                            tipoDef=${tiposMap.get(turno.codigoTurno)}">
+
+                        <td th:text="${turno.empleado.dni}"></td>
+                        <td th:text="${turno.empleado.fullName}"></td>
+
+                        <td class="fw-bold" th:text="${turno.codigoTurno}"
+                            th:classappend="${!isSegment ? 'text-special' : ''}"></td>
+
+                        <td th:text="${isSegment ? turno.toma : 'N/A'}" th:classappend="${!isSegment ? 'text-muted' : ''}"></td>
+                        <td th:text="${isSegment ? turno.deja : 'N/A'}" th:classappend="${!isSegment ? 'text-muted' : ''}"></td>
+                        <td th:text="${isSegment ? turno.aplica : 'N/A'}" th:classappend="${!isSegment ? 'text-muted' : ''}"></td>
+                        <td th:text="${isSegment ? turno.tipoTurno : 'N/A'}" th:classappend="${!isSegment ? 'text-muted' : ''}"></td>
+                        <td th:text="${isSegment ? turno.procede : 'N/A'}" th:classappend="${!isSegment ? 'text-muted' : ''}"></td>
+                        <td th:text="${isSegment ? turno.carreraConducir : 'N/A'}" th:classappend="${!isSegment ? 'text-muted' : ''}"></td>
+                        <td th:text="${isSegment ? turno.origen : 'N/A'}" th:classappend="${!isSegment ? 'text-muted' : ''}"></td>
+                        <td th:text="${isSegment ? turno.destino : 'N/A'}" th:classappend="${!isSegment ? 'text-muted' : ''}"></td>
+                        <td th:text="${isSegment ? turno.trenContinuaRef : 'N/A'}" th:classappend="${!isSegment ? 'text-muted' : ''}"></td>
+                        <td th:text="${isSegment ? turno.refBandera : 'N/A'}" th:classappend="${!isSegment ? 'text-muted' : ''}"></td>
+                        <td th:text="${isSegment ? turno.numeroCarreras : 'N/A'}" th:classappend="${!isSegment ? 'text-muted' : ''}"></td>
+
+                        <td th:classappend="${!isSegment ? 'text-description' : ''}">
+                            <span th:text="${isSegment ? turno.notas : (tipoDef != null and tipoDef.descripcion != null ? tipoDef.descripcion : 'N/A')}"></span>
+                        </td>
+
+                        <td th:text="${isSegment ?
+                                    (turno.horaInicioEfectiva != null ? #temporals.format(turno.horaInicioEfectiva, 'HH:mm') : 'N/A') :
+                                    (tipoDef != null and tipoDef.horaInicio != null ? #temporals.format(tipoDef.horaInicio, 'HH:mm') : 'N/A')}"></td>
+                        <td th:text="${isSegment ?
+                                    (turno.horaFinEfectiva != null ? #temporals.format(turno.horaFinEfectiva, 'HH:mm') : 'N/A') :
+                                    (tipoDef != null and tipoDef.horaFin != null ? #temporals.format(tipoDef.horaFin, 'HH:mm') : 'N/A')}"></td>
+
+                        <td th:text="${isSegment ? (turno.horaInicioReal != null ? #temporals.format(turno.horaInicioReal, 'HH:mm') : 'N/A') : 'N/A'}" th:classappend="${!isSegment ? 'text-muted' : ''}"></td>
+                        <td th:text="${isSegment ? (turno.horaFinReal != null ? #temporals.format(turno.horaFinReal, 'HH:mm') : 'N/A') : 'N/A'}" th:classappend="${!isSegment ? 'text-muted' : ''}"></td>
+                        <td th:text="${isSegment ? (turno.horaBreakInicioEfectiva != null ? #temporals.format(turno.horaBreakInicioEfectiva, 'HH:mm') : 'N/A') : 'N/A'}" th:classappend="${!isSegment ? 'text-muted' : ''}"></td>
+                        <td th:text="${isSegment ? (turno.horaBreakFinEfectiva != null ? #temporals.format(turno.horaBreakFinEfectiva, 'HH:mm') : 'N/A') : 'N/A'}" th:classappend="${!isSegment ? 'text-muted' : ''}"></td>
+
+                        <td th:text="${isSegment ? (turno.horaSalidaSegmento != null ? #temporals.format(turno.horaSalidaSegmento, 'HH:mm') : 'N/A') : 'N/A'}" th:classappend="${!isSegment ? 'text-muted' : ''}"></td>
+                        <td th:text="${isSegment ? (turno.horaLlegadaSegmento != null ? #temporals.format(turno.horaLlegadaSegmento, 'HH:mm') : 'N/A') : 'N/A'}" th:classappend="${!isSegment ? 'text-muted' : ''}"></td>
+
+                        <td class="text-center">
+                            <a th:href="@{/api/admin/turnos/editar/{id}(id=${turno.id})}" class="btn btn-sm btn-warning me-1 p-1">
+                                <i class="fas fa-edit me-1"></i> Editar
+                            </a>
+                            <form th:action="@{/api/admin/turnos/eliminar/{id}(id=${turno.id})}" method="post" class="d-inline">
+                                <button type="submit" class="btn btn-sm btn-danger p-1"
+                                        onclick="return confirm('¿Está seguro de eliminar el turno: ' + '[[${turno.codigoTurno}]]' + '?');">
+                                    <i class="fas fa-trash me-1"></i> Eliminar
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div th:if="${#lists.isEmpty(turnos)}" class="alert alert-info text-center">
+                No se encontraron turnos para esta fecha. Revise su archivo Excel o use la carga manual.
+            </div>
+
+            <div class="text-center mt-4">
+                <a th:href="@{/api/admin/turnos/planificacion/calendario}" class="btn btn-secondary">
+                    Volver al Calendario
+                </a>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

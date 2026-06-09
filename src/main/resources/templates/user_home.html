@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <title>Portal del Colaborador - Línea 1</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- Fuentes y Bootstrap -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
+
+    <style>
+        :root {
+            --l1-primary: #009739;
+            --l1-dark: #006827;
+            --l1-gradient: linear-gradient(135deg, #009739 0%, #00bc4b 100%);
+            --bg-light: #f8fcf9;
+        }
+
+        body {
+            background-color: var(--bg-light);
+            font-family: 'Inter', sans-serif;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Navbar Limpia */
+        .navbar {
+            background: white !important;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.03);
+            padding: 1rem;
+        }
+        .navbar-brand span {
+            color: var(--l1-primary);
+            font-weight: 800;
+            letter-spacing: -0.5px;
+        }
+
+        /* Hero Section Personalizado */
+        .hero-section {
+            background: var(--l1-gradient);
+            padding: 4rem 1rem 6rem 1rem; /* Padding inferior extra para superposición */
+            color: white;
+            text-align: center;
+            border-bottom-left-radius: 40px;
+            border-bottom-right-radius: 40px;
+            margin-bottom: -3rem; /* Efecto de superposición */
+        }
+
+        .welcome-title {
+            font-weight: 800;
+            font-size: 2.2rem;
+            margin-bottom: 0.5rem;
+        }
+        .welcome-subtitle {
+            font-weight: 300;
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+
+        /* Tarjeta Central Principal */
+        .main-card {
+            background: white;
+            border: none;
+            border-radius: 24px;
+            padding: 3rem;
+            text-align: center;
+            box-shadow: 0 15px 35px rgba(0, 151, 57, 0.1);
+            transition: transform 0.3s ease;
+            max-width: 450px;
+            width: 100%;
+            margin: 0 auto; /* Centrar horizontalmente */
+            position: relative;
+        }
+
+        .main-card:hover {
+            transform: translateY(-5px);
+        }
+
+        .icon-circle {
+            width: 100px;
+            height: 100px;
+            background: rgba(0, 151, 57, 0.08);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 1.5rem auto;
+            color: var(--l1-primary);
+            font-size: 3rem;
+        }
+
+        .btn-action {
+            background-color: var(--l1-primary);
+            color: white;
+            padding: 15px 30px;
+            border-radius: 50px;
+            font-weight: 600;
+            font-size: 1.1rem;
+            width: 100%;
+            border: none;
+            transition: all 0.2s;
+            box-shadow: 0 5px 15px rgba(0, 151, 57, 0.3);
+        }
+
+        .btn-action:hover {
+            background-color: var(--l1-dark);
+            transform: scale(1.02);
+            color: white;
+        }
+
+        footer {
+            margin-top: auto;
+            text-align: center;
+            padding: 2rem;
+            color: #6c757d;
+            font-size: 0.85rem;
+        }
+    </style>
+</head>
+<body>
+
+<!-- Navbar -->
+<nav class="navbar navbar-expand-lg sticky-top">
+    <div class="container">
+        <a class="navbar-brand d-flex align-items-center" href="/home">
+            <img th:src="@{/img/Lima_Metro_Linea_1.svg}" alt="Línea 1" height="40" class="me-2">
+            <span>COLABORADOR</span>
+        </a>
+
+        <div class="d-flex align-items-center gap-3">
+            <div class="d-none d-md-block text-end lh-1">
+                <small class="text-muted d-block" style="font-size: 0.75rem">Sesión iniciada como</small>
+                <span class="fw-bold text-dark" sec:authentication="name">Usuario</span>
+            </div>
+            <form th:action="@{/logout}" method="post" class="m-0">
+                <button type="submit" class="btn btn-outline-danger btn-sm rounded-circle p-2 lh-1" title="Cerrar Sesión">
+                    <i class="bi bi-power"></i>
+                </button>
+            </form>
+        </div>
+    </div>
+</nav>
+
+<!-- Cabecera Verde con Bienvenida -->
+<div class="hero-section">
+    <div class="container">
+        <h1 class="welcome-title">
+            Hola, <span sec:authentication="principal.nombre">Colaborador</span>
+        </h1>
+        <p class="welcome-subtitle">
+            Bienvenido a tu portal de gestión operativa.
+        </p>
+    </div>
+</div>
+
+<!-- Contenido Principal (Tarjeta Flotante) -->
+<div class="container content mb-5">
+    <div class="row justify-content-center">
+        <div class="col-12 d-flex justify-content-center">
+
+            <!-- Única Tarjeta Principal -->
+            <div class="main-card">
+                <div class="icon-circle">
+                    <i class="bi bi-calendar-check-fill"></i>
+                </div>
+                <h3 class="fw-bold text-dark mb-2">Mi Programación</h3>
+                <p class="text-muted mb-4">
+                    Accede al calendario detallado de tus turnos asignados para esta semana y el mes.
+                </p>
+
+                <a th:href="@{/user/turnos-view}" class="btn btn-action">
+                    Ver Mis Turnos <i class="bi bi-arrow-right-short ms-1"></i>
+                </a>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<footer>
+    <div class="container">
+        <p class="mb-1 fw-bold text-success">Línea 1 del Metro de Lima</p>
+        <p class="mb-0">Portal de Operaciones & RR.HH. &copy; 2025</p>
+    </div>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <title>Panel Admin - Línea 1</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
+
+    <style>
+        :root {
+            --l1-primary: #009739;       /* Verde Oficial Línea 1 */
+            --l1-dark: #006827;          /* Verde Oscuro para hover */
+            --l1-light: #e6f5ea;         /* Verde muy pálido para fondos */
+            --l1-gradient: linear-gradient(135deg, #009739 0%, #00bc4b 100%);
+            --text-dark: #1a2e22;
+        }
+
+        body {
+            background-color: #f8fcf9; /* Fondo blanco con tinte verde imperceptible */
+            font-family: 'Inter', sans-serif;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* FONDO DECORATIVO VERDE */
+        .brand-bg {
+            background: var(--l1-gradient);
+            height: 280px;
+            width: 100%;
+            position: absolute;
+            top: 0;
+            left: 0;
+            z-index: -1;
+            border-bottom-right-radius: 50px;
+            border-bottom-left-radius: 50px;
+            box-shadow: 0 10px 30px rgba(0, 151, 57, 0.2);
+        }
+
+        /* Navbar Transparente sobre el verde */
+        .navbar {
+            background: transparent !important;
+            padding-top: 1rem;
+        }
+        .navbar-brand span {
+            color: white;
+            font-weight: 800;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .user-text {
+            color: rgba(255,255,255,0.9);
+            font-size: 0.9rem;
+        }
+
+        /* Títulos de cabecera */
+        .hero-title {
+            color: white;
+            font-weight: 700;
+            margin-top: 1rem;
+            margin-bottom: 3rem;
+        }
+
+        /* TARJETAS ESTILO LÍNEA 1 */
+        .dashboard-card {
+            background: white;
+            border: none;
+            border-radius: 20px;
+            padding: 2rem 1.5rem;
+            height: 100%;
+            transition: all 0.3s ease;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.05);
+            border-top: 6px solid var(--l1-primary); /* Borde superior verde */
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .dashboard-card:hover {
+            transform: translateY(-10px);
+            box-shadow: 0 20px 40px rgba(0, 151, 57, 0.2); /* Sombra verde al pasar mouse */
+        }
+
+        /* Íconos Sólidos */
+        .icon-box {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            background: var(--l1-gradient); /* Icono verde sólido */
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 1.5rem;
+            font-size: 2.2rem;
+            box-shadow: 0 8px 15px rgba(0, 151, 57, 0.3);
+        }
+
+        .card-title {
+            color: var(--l1-dark); /* Título verde oscuro */
+            font-weight: 700;
+            font-size: 1.25rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .card-text {
+            color: #6c757d;
+            font-size: 0.9rem;
+            text-align: center;
+            margin-bottom: 1.5rem;
+            flex-grow: 1; /* Empuja el botón hacia abajo */
+        }
+
+        /* Botones Principales */
+        .btn-l1 {
+            background-color: var(--l1-primary);
+            color: white;
+            border: none;
+            width: 100%;
+            padding: 12px;
+            border-radius: 12px;
+            font-weight: 600;
+            transition: all 0.2s;
+            box-shadow: 0 4px 6px rgba(0, 151, 57, 0.2);
+        }
+
+        .btn-l1:hover {
+            background-color: var(--l1-dark);
+            color: white;
+            transform: scale(1.02);
+            box-shadow: 0 6px 12px rgba(0, 151, 57, 0.3);
+        }
+
+        /* Excepción para Reportes (Color secundario pero armónico) */
+        .btn-l1-secondary {
+            background-color: white;
+            border: 2px solid var(--l1-primary);
+            color: var(--l1-primary);
+        }
+        .btn-l1-secondary:hover {
+            background-color: var(--l1-primary);
+            color: white;
+        }
+
+        footer {
+            margin-top: auto;
+            padding: 2rem;
+            color: #8da394;
+            font-size: 0.85rem;
+        }
+    </style>
+</head>
+<body>
+
+<div class="brand-bg"></div>
+
+<nav class="navbar navbar-expand-lg">
+    <div class="container">
+        <a class="navbar-brand d-flex align-items-center" href="/home">
+            <img th:src="@{/img/Lima_Metro_Linea_1.svg}" alt="L1" height="40" class="me-2 bg-white rounded-circle p-1">
+            <span>PANEL ADMIN</span>
+        </a>
+
+        <div class="d-flex align-items-center gap-3">
+            <div class="d-none d-md-block text-end">
+                <span class="d-block user-text">Hola, <strong sec:authentication="name">Admin</strong></span>
+            </div>
+            <form th:action="@{/logout}" method="post" class="m-0">
+                <button type="submit" class="btn btn-sm btn-light text-success rounded-circle" style="width: 32px; height: 32px;">
+                    <i class="bi bi-power"></i>
+                </button>
+            </form>
+        </div>
+    </div>
+</nav>
+
+<div class="container text-center">
+    <h2 class="hero-title">Gestión de Operaciones</h2>
+</div>
+
+<div class="container content mb-5">
+    <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
+
+        <div class="col">
+            <div class="dashboard-card">
+                <div class="icon-box">
+                    <i class="bi bi-person-plus"></i>
+                </div>
+                <h5 class="card-title">Nuevo Usuario</h5>
+                <p class="card-text">Registrar altas de personal y configurar accesos.</p>
+                <a th:href="@{/api/admin/usuarios/crear}" class="btn btn-l1">
+                    Crear Registro
+                </a>
+            </div>
+        </div>
+
+        <div class="col">
+            <div class="dashboard-card">
+                <div class="icon-box">
+                    <i class="bi bi-people"></i>
+                </div>
+                <h5 class="card-title">Directorio</h5>
+                <p class="card-text">Administrar la base de datos de empleados activos.</p>
+                <a th:href="@{/api/admin/usuarios/ver}" class="btn btn-l1">
+                    Ver Listado
+                </a>
+            </div>
+        </div>
+
+        <div class="col">
+            <div class="dashboard-card">
+                <div class="icon-box">
+                    <i class="bi bi-file-earmark-spreadsheet"></i>
+                </div>
+                <h5 class="card-title">Carga Masiva</h5>
+                <p class="card-text">Importar Excel semanal de turnos (LUN-DOM).</p>
+                <a th:href="@{/api/admin/turnos/asignar-segmentos}" class="btn btn-l1">
+                    Cargar Archivo
+                </a>
+            </div>
+        </div>
+
+        <div class="col">
+            <div class="dashboard-card">
+                <div class="icon-box">
+                    <i class="bi bi-calendar2-week"></i>
+                </div>
+                <h5 class="card-title">Planificador</h5>
+                <p class="card-text">Visualizar detalle operativo diario (TOMA/DEJA).</p>
+                <a th:href="@{/api/admin/turnos/planificacion/calendario}" class="btn btn-l1">
+                    Ver Calendario
+                </a>
+            </div>
+        </div>
+
+        <div class="col">
+            <div class="dashboard-card">
+                <div class="icon-box" style="background: linear-gradient(135deg, #d63384 0%, #dc3545 100%);">
+                    <i class="bi bi-bell-fill"></i>
+                </div>
+                <h5 class="card-title text-danger">Solicitudes</h5>
+                <p class="card-text">Bandeja de cambios de turno pendientes.</p>
+                <a th:href="@{/api/admin/solicitudes/reporte}" class="btn btn-outline-danger w-100 fw-bold py-2 rounded-3">
+                    Revisar Buzón
+                </a>
+            </div>
+        </div>
+
+        <div class="col">
+            <div class="dashboard-card">
+                <div class="icon-box" style="background: linear-gradient(135deg, #fd7e14 0%, #ffc107 100%);">
+                    <i class="bi bi-sliders"></i>
+                </div>
+                <h5 class="card-title text-warning">Configuración</h5>
+                <p class="card-text">Gestionar códigos especiales (SLC, VAC, D).</p>
+                <a th:href="@{/api/admin/turnos-especiales}" class="btn btn-l1 btn-l1-secondary w-100 py-2 rounded-3 fw-bold">
+                    Ajustes
+                </a>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<footer class="text-center">
+    &copy; 2025 Metro de Lima - Línea 1 <br>
+    <small>Sistema de Gestión Interna v2.0</small>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
